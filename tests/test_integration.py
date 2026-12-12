@@ -198,13 +198,13 @@ async def test_transmitter_new_button_added(hass: HomeAssistant) -> None:
     result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"name": "Wand"})
     await hass.async_block_till_done()
     sub = next(iter(entry.subentries.values()))
-    assert sub.data["buttons"] == ["b"]
+    assert sub.data["buttons"] == ["A", "b"]  # B heard -> A exists too
 
     hass.bus.async_fire("esphome.easywave", {"address": "123456", "button": "C"})
     await hass.async_block_till_done()
     sub = next(iter(entry.subentries.values()))
-    assert sub.data["buttons"] == ["b", "c"]
+    assert sub.data["buttons"] == ["A", "b", "c"]
     ents = [e.entity_id for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)]
-    assert len([e for e in ents if e.startswith("button.wand")]) == 2, ents
+    assert len([e for e in ents if e.startswith("button.wand")]) == 3, ents
     ev = next(e for e in ents if e.startswith("event.wand"))
     assert hass.states.get(ev).attributes["event_type"] == "press_c"
