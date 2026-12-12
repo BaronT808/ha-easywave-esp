@@ -4,6 +4,10 @@
   "after_dependencies": [
     "esphome"
   ],
+  "categories": [
+    "hubs_protocols.wireless_protocols",
+    "diy_makers.boards_hardware"
+  ],
   "codeowners": [
     "@BaronT808"
   ],
