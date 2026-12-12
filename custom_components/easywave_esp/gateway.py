@@ -27,9 +27,14 @@ def normalize_button(button: str) -> str | None:
 
 
 def with_pair(buttons: list[str], button: str) -> list[str]:
-    """Add a heard button, keep A-B-C-D order (only real buttons: an RT21 may have just one)."""
-    wanted = set(buttons) | {button}
-    return [b for b in BUTTONS if b in wanted]
+    """Add a heard button plus all buttons before it.
+
+    Transmitters number their buttons from A: one button = A, two = A and B, three = A to C, four = A to D.
+    So hearing B means there is an A as well, but hearing A alone does not mean there is a B.
+    """
+    known = [BUTTONS.index(b) for b in buttons if b in BUTTONS]
+    highest = max([*known, BUTTONS.index(button)])
+    return BUTTONS[: highest + 1]
 
 
 def transmitter_buttons(subentry: ConfigSubentry) -> list[str]:

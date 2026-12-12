@@ -43,8 +43,8 @@ switches, covers). Use whichever you prefer – both are maintained.
   | HEATING ON/OFF | switch | like ON/OFF, last command repeated every 4 hours |
 
 - **Add transmitter:** press a button on a hand transmitter or wall switch → it appears as a device with
-  an event entity (for automations) and buttons to press it from Home Assistant. Only the buttons that
-  were heard are shown; a new button appears after its first press.
+  an event entity (for automations) and buttons to press it from Home Assistant. Buttons are numbered from A, so
+  pressing B also shows A (a one-button transmitter only gets A); further buttons appear after their first press.
 - **Follow a hand transmitter (optional):** a switch or cover also changes its state when someone presses
   that hand transmitter.
 - **Discovery:** an ESPHome device whose name starts with `easywave` shows up under "Discovered".
@@ -143,8 +143,8 @@ Schalter, Rollläden). Nimm, was dir lieber ist – beides wird gepflegt.
   | HEIZUNG EIN/AUS | Schalter | wie EIN/AUS, letzter Befehl alle 4 Stunden wiederholt |
 
 - **Sender hinzufügen:** eine Taste am Handsender oder Wandtaster drücken → er erscheint als Gerät mit
-  Ereignis-Entität (für Automationen) und Knöpfen, um ihn aus Home Assistant zu drücken. Es erscheinen nur
-  die Tasten, die schon gehört wurden; eine neue Taste kommt nach dem ersten Drücken dazu.
+  Ereignis-Entität (für Automationen) und Knöpfen, um ihn aus Home Assistant zu drücken. Die Tasten sind ab A
+  durchnummeriert: Drückst du B, erscheint auch A (ein Sender mit nur einer Taste bekommt nur A); weitere Tasten kommen nach dem ersten Drücken dazu.
 - **Handsender mitverfolgen (optional):** Schalter oder Rollladen ändern ihren Zustand auch, wenn jemand
   diesen Handsender drückt.
 - **Erkennung:** Ein ESPHome-Gerät, dessen Name mit `easywave` beginnt, erscheint unter „Entdeckt“.
