@@ -14,8 +14,8 @@ A **teach-in assistant** for **Eldat Easywave** receivers (868.3 MHz) in Home As
 a CC1101 radio module running the ESPHome component [esphome-easywave](https://github.com/BaronT808/esphome-easywave)
 as radio – no Eldat USB stick needed.
 
-> ⚠️ **Early version.** Tested in Home Assistant 2026.12 with an ESP32-C3 and Eldat RCJ01 receivers.
-> Other Easywave receivers should work the same way but are untested.
+> ⚠️ **Early version.** Runs in Home Assistant 2026.12 with an ESP32-C3 gateway; automated tests cover all steps.
+> Teaching real receivers (Eldat RCJ01) is still being tested. Other Easywave receivers should work the same way but are untested.
 
 ### 1. About this project
 
@@ -114,8 +114,8 @@ Ein **Anlern-Assistent** für **Eldat-Easywave**-Empfänger (868,3 MHz) in Home 
 ESP32 mit CC1101-Modul und der ESPHome-Komponente [esphome-easywave](https://github.com/BaronT808/esphome-easywave) –
 ohne Eldat-USB-Stick.
 
-> ⚠️ **Frühe Version.** Getestet in Home Assistant 2026.12 mit einem ESP32-C3 und Eldat-RCJ01-Empfängern.
-> Andere Easywave-Empfänger sollten genauso funktionieren, sind aber ungetestet.
+> ⚠️ **Frühe Version.** Läuft in Home Assistant 2026.12 mit einem ESP32-C3 als Gateway; automatische Tests decken alle Schritte ab.
+> Das Anlernen echter Empfänger (Eldat RCJ01) wird gerade getestet. Andere Easywave-Empfänger sollten genauso funktionieren, sind aber ungetestet.
 
 ### 1. Über dieses Projekt
 
