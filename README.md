@@ -102,7 +102,7 @@ taught with this integration keep its addresses; you can use them in ESPHome YAM
   [Home Assistant integration](https://github.com/eldateas/HomeAssistant-Integration) (MIT). No code was copied.
 - Easywave and Eldat are trademarks of ELDAT EaS GmbH. This project is not affiliated with Eldat.
 
-License: **GPL-3.0** ([LICENSE](LICENSE)). In plain words: you **may** use, change and share it. If you share a
+Copyright (C) 2026 BaronT808. License: **GPL-3.0** ([LICENSE](LICENSE)). In plain words: you **may** use, change and share it. If you share a
 changed version, you **must** publish it under GPL-3.0 with the source code. Closing the source is **not
 possible**. There is **no warranty**.
 
@@ -203,6 +203,6 @@ weiter benutzen (die Adresse steht bei jeder Entität im Attribut `easywave_addr
   [Home-Assistant-Integration](https://github.com/eldateas/HomeAssistant-Integration) (MIT). Es wurde kein Code übernommen.
 - Easywave und Eldat sind Marken der ELDAT EaS GmbH. Dieses Projekt hat nichts mit Eldat zu tun.
 
-Lizenz: **GPL-3.0** ([LICENSE](LICENSE)). In einfachen Worten: Du **darfst** es benutzen, ändern und weitergeben.
+Copyright (C) 2026 BaronT808. Lizenz: **GPL-3.0** ([LICENSE](LICENSE)). In einfachen Worten: Du **darfst** es benutzen, ändern und weitergeben.
 Gibst du eine geänderte Version weiter, **musst** du sie ebenfalls unter GPL-3.0 mit Quellcode veröffentlichen.
 Den Quellcode zu verschließen ist **nicht möglich**. Es gibt **keine Garantie**.
