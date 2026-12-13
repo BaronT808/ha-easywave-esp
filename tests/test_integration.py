@@ -208,3 +208,20 @@ async def test_transmitter_new_button_added(hass: HomeAssistant) -> None:
     assert len([e for e in ents if e.startswith("button.wand")]) == 3, ents
     ev = next(e for e in ents if e.startswith("event.wand"))
     assert hass.states.get(ev).attributes["event_type"] == "press_c"
+
+
+async def test_invalid_address_ignored(hass: HomeAssistant) -> None:
+    """Events with an address that is not 6 hex digits must not crash or create anything."""
+    _mock_gateway(hass)
+    entry = await _setup_gateway(hass)
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, "transmitter"), context={"source": config_entries.SOURCE_USER}
+    )
+    for bad in ("zzzzzz", "-1234f", "12 345", "ffffff", "", None):
+        hass.bus.async_fire("esphome.easywave", {"address": bad, "button": "A"})
+    # the bad events are ignored, so the first valid press is the one that is learned
+    hass.bus.async_fire("esphome.easywave", {"address": "3E2E50", "button": "a"})
+    await hass.async_block_till_done()
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"])
+    assert result["type"] is FlowResultType.FORM and result["step_id"] == "name"
+    assert result["description_placeholders"]["address"] == "3e2e50"

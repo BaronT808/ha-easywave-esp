@@ -6,7 +6,10 @@ Copyright (C) 2026 BaronT808 - GPL-3.0
 from __future__ import annotations
 
 import logging
+import re
 import secrets
+from collections.abc import Mapping
+from typing import Any
 
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import Event, HomeAssistant, callback
@@ -24,6 +27,19 @@ def normalize_button(button: str) -> str | None:
         if button.lower() == b.lower():
             return b
     return None
+
+
+# The ESP always writes the 22-bit address as exactly 6 lowercase hex digits, e.g. "3e2e50"
+ADDRESS_RE = re.compile(r"[0-9a-f]{6}")
+
+
+def parse_press(data: Mapping[str, Any]) -> tuple[str, str] | None:
+    """Address and button of a received telegram, or None if the event data is not valid."""
+    address = str(data.get("address", "")).lower()
+    button = normalize_button(str(data.get("button", "")))
+    if button is None or not ADDRESS_RE.fullmatch(address) or int(address, 16) > 0x3FFFFF:
+        return None
+    return address, button
 
 
 def with_pair(buttons: list[str], button: str) -> list[str]:
@@ -74,10 +90,9 @@ class EasywaveGateway:
 
     @callback
     def _handle_event(self, event: Event) -> None:
-        address = str(event.data.get("address", "")).lower()
-        button = normalize_button(str(event.data.get("button", "")))
-        if len(address) != 6 or button is None:
+        if (press := parse_press(event.data)) is None:
             return
+        address, button = press
         _LOGGER.debug("Received %s %s", address, button)
         async_dispatcher_send(self.hass, SIGNAL_RECEIVED.format(address), button)
 
