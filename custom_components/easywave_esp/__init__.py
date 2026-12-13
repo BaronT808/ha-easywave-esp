@@ -23,7 +23,7 @@ type EasywaveConfigEntry = ConfigEntry[EasywaveGateway]
 
 async def async_setup_entry(hass: HomeAssistant, entry: EasywaveConfigEntry) -> bool:
     """Set up the gateway and all taught devices (subentries)."""
-    gateway = EasywaveGateway(hass, entry.data[CONF_SEND_SERVICE])
+    gateway = EasywaveGateway(hass, entry.unique_id or "", entry.data[CONF_SEND_SERVICE])
     gateway.async_start()
     entry.runtime_data = gateway
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

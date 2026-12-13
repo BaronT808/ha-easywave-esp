@@ -46,7 +46,7 @@ from .const import (
     SUBENTRY_TRANSMITTER,
     TRANSMITTER_WAIT_SECONDS,
 )
-from .gateway import EasywaveGateway, new_address, parse_press, with_pair
+from .gateway import EasywaveGateway, new_address, with_pair
 
 CONF_NAME = "name"
 CONF_DEVICE = "device"
@@ -237,12 +237,14 @@ class TransmitterSubentryFlow(ConfigSubentryFlow):
         self._button = "A"
 
     async def _wait_for_press(self) -> tuple[str, str] | None:
-        known = {f"{a:06x}" for a in _used_addresses(self._get_entry())}
+        entry = self._get_entry()
+        known = {f"{a:06x}" for a in _used_addresses(entry)}
+        gateway: EasywaveGateway = entry.runtime_data
         future: asyncio.Future[tuple[str, str]] = self.hass.loop.create_future()
 
         @callback
         def _event(event: Event) -> None:
-            press = parse_press(event.data)
+            press = gateway.parse_event(event)
             if press is not None and press[0] not in known and not future.done():
                 future.set_result(press)
 

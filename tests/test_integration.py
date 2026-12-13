@@ -15,8 +15,10 @@ SERVICE = "easywave_gateway_easywave_send"
 
 def _mock_gateway(hass: HomeAssistant, action: bool = True) -> list[dict]:
     sent: list[dict] = []
-    MockConfigEntry(domain="esphome", title="Easywave Gateway", data={"device_name": "easywave-gateway"}).add_to_hass(
-        hass
+    esp = MockConfigEntry(domain="esphome", title="Easywave Gateway", data={"device_name": "easywave-gateway"})
+    esp.add_to_hass(hass)
+    dr.async_get(hass).async_get_or_create(
+        config_entry_id=esp.entry_id, identifiers={("esphome", "easywave-gateway")}, name="Easywave Gateway"
     )
     if not action:
         return sent
@@ -26,6 +28,13 @@ def _mock_gateway(hass: HomeAssistant, action: bool = True) -> list[dict]:
 
     hass.services.async_register("esphome", SERVICE, handler)
     return sent
+
+
+def _fire(hass: HomeAssistant, data: dict) -> None:
+    """A press reported by our ESP: Home Assistant adds the ESP's device id to the event."""
+    esp = hass.config_entries.async_entries("esphome")[0]
+    device = dr.async_entries_for_config_entry(dr.async_get(hass), esp.entry_id)[0]
+    hass.bus.async_fire("esphome.easywave", {"device_id": device.id, **data})
 
 
 async def _setup_gateway(hass: HomeAssistant):
@@ -152,7 +161,7 @@ async def test_transmitter_and_follow(hass: HomeAssistant) -> None:
         (entry.entry_id, "transmitter"), context={"source": config_entries.SOURCE_USER}
     )
     assert result["type"] is FlowResultType.SHOW_PROGRESS
-    hass.bus.async_fire("esphome.easywave", {"address": "3e2e50", "button": "A"})
+    _fire(hass, {"address": "3e2e50", "button": "A"})
     await hass.async_block_till_done()
     result = await hass.config_entries.subentries.async_configure(result["flow_id"])
     assert result["type"] is FlowResultType.FORM and result["step_id"] == "name"
@@ -162,12 +171,12 @@ async def test_transmitter_and_follow(hass: HomeAssistant) -> None:
 
     await _teach(hass, entry, "Licht", "on_off", follow="3e2e50")
 
-    hass.bus.async_fire("esphome.easywave", {"address": "3e2e50", "button": "b"})
+    _fire(hass, {"address": "3e2e50", "button": "b"})
     await hass.async_block_till_done()
     assert hass.states.get("switch.licht").state == "off"
     ev = hass.states.get("event.handsender_flur_tastendruck") or hass.states.get("event.handsender_flur_button_press")
     assert ev is not None and ev.attributes["event_type"] == "press_b"
-    hass.bus.async_fire("esphome.easywave", {"address": "3e2e50", "button": "A"})
+    _fire(hass, {"address": "3e2e50", "button": "A"})
     await hass.async_block_till_done()
     assert hass.states.get("switch.licht").state == "on"
 
@@ -192,7 +201,7 @@ async def test_transmitter_new_button_added(hass: HomeAssistant) -> None:
     result = await hass.config_entries.subentries.async_init(
         (entry.entry_id, "transmitter"), context={"source": config_entries.SOURCE_USER}
     )
-    hass.bus.async_fire("esphome.easywave", {"address": "123456", "button": "B"})
+    _fire(hass, {"address": "123456", "button": "B"})
     await hass.async_block_till_done()
     result = await hass.config_entries.subentries.async_configure(result["flow_id"])
     result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"name": "Wand"})
@@ -200,7 +209,7 @@ async def test_transmitter_new_button_added(hass: HomeAssistant) -> None:
     sub = next(iter(entry.subentries.values()))
     assert sub.data["buttons"] == ["A", "b"]  # B heard -> A exists too
 
-    hass.bus.async_fire("esphome.easywave", {"address": "123456", "button": "C"})
+    _fire(hass, {"address": "123456", "button": "C"})
     await hass.async_block_till_done()
     sub = next(iter(entry.subentries.values()))
     assert sub.data["buttons"] == ["A", "b", "c"]
@@ -218,10 +227,47 @@ async def test_invalid_address_ignored(hass: HomeAssistant) -> None:
         (entry.entry_id, "transmitter"), context={"source": config_entries.SOURCE_USER}
     )
     for bad in ("zzzzzz", "-1234f", "12 345", "ffffff", "", None):
-        hass.bus.async_fire("esphome.easywave", {"address": bad, "button": "A"})
+        _fire(hass, {"address": bad, "button": "A"})
     # the bad events are ignored, so the first valid press is the one that is learned
-    hass.bus.async_fire("esphome.easywave", {"address": "3E2E50", "button": "a"})
+    _fire(hass, {"address": "3E2E50", "button": "a"})
     await hass.async_block_till_done()
     result = await hass.config_entries.subentries.async_configure(result["flow_id"])
     assert result["type"] is FlowResultType.FORM and result["step_id"] == "name"
     assert result["description_placeholders"]["address"] == "3e2e50"
+
+
+async def test_only_events_from_own_gateway(hass: HomeAssistant) -> None:
+    """Presses fired by hand, by an automation or by another ESP must be ignored."""
+    _mock_gateway(hass)
+    entry = await _setup_gateway(hass)
+    other = MockConfigEntry(domain="esphome", title="Other ESP", data={"device_name": "other"})
+    other.add_to_hass(hass)
+    other_device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=other.entry_id, identifiers={("esphome", "other")}, name="Other ESP"
+    )
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, "transmitter"), context={"source": config_entries.SOURCE_USER}
+    )
+    hass.bus.async_fire("esphome.easywave", {"address": "111111", "button": "A"})  # no device id
+    hass.bus.async_fire("esphome.easywave", {"address": "222222", "button": "A", "device_id": other_device.id})
+    _fire(hass, {"address": "3e2e50", "button": "A"})
+    await hass.async_block_till_done()
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"])
+    assert result["type"] is FlowResultType.FORM and result["step_id"] == "name"
+    assert result["description_placeholders"]["address"] == "3e2e50"
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"name": "Flur"})
+    await hass.async_block_till_done()
+
+    # a learned transmitter's event entity also only reacts to our gateway
+    ev = next(
+        e.entity_id
+        for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
+        if e.entity_id.startswith("event.flur")
+    )
+    before = hass.states.get(ev).state
+    hass.bus.async_fire("esphome.easywave", {"address": "3e2e50", "button": "B"})
+    await hass.async_block_till_done()
+    assert hass.states.get(ev).state == before
+    _fire(hass, {"address": "3e2e50", "button": "B"})
+    await hass.async_block_till_done()
+    assert hass.states.get(ev).attributes["event_type"] == "press_b"
