@@ -125,6 +125,9 @@
   "exceptions": {
     "gateway_unavailable": {
       "message": "Easywave-Gateway nicht erreichbar (ESPHome-Aktion {service} fehlt)."
+    },
+    "address_not_sendable": {
+      "message": "Das Gateway kann die Adresse {address} nicht senden (Prüfsumme für diese Adresse unbekannt). Bei einem Empfänger: Gerät löschen und neu anlernen."
     }
   }
 }

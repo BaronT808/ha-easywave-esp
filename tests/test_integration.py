@@ -271,3 +271,32 @@ async def test_only_events_from_own_gateway(hass: HomeAssistant) -> None:
     _fire(hass, {"address": "3e2e50", "button": "B"})
     await hass.async_block_till_done()
     assert hass.states.get(ev).attributes["event_type"] == "press_b"
+
+
+def test_new_addresses_are_sendable() -> None:
+    """Every generated address must be one the ESP can encode (same rule as protocol.h encode())."""
+    from custom_components.easywave_esp.gateway import new_address, sendable
+
+    used: set[int] = set()
+    for _ in range(5000):
+        address = new_address(used)
+        assert sendable(address), f"{address:06x}"
+        used.add(address)
+    # reference values from the ESP component (tools/test_protocol.cpp and channel addresses)
+    assert sendable(0x3E2E50)  # real Eldat RX09 hand transmitter
+    assert sendable(0x262AC0) and sendable(0x262AC1)  # ESP channel 1 and 2
+    assert not sendable(0x3E6E50)  # bit 14 set: checksum unknown
+    assert not sendable(0x3E2650)  # bit 11 cleared: checksum unknown
+    assert not sendable(0x400000)  # more than 22 bits
+
+
+async def test_unsendable_address_raises(hass: HomeAssistant) -> None:
+    """Sending to an address the ESP cannot encode must fail visibly instead of doing nothing."""
+    import pytest
+    from homeassistant.exceptions import HomeAssistantError
+
+    sent = _mock_gateway(hass)
+    entry = await _setup_gateway(hass)
+    with pytest.raises(HomeAssistantError):
+        await entry.runtime_data.async_send(0x3E6E50, "A")
+    assert sent == []

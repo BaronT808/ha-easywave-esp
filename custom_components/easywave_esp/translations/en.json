@@ -125,6 +125,9 @@
   "exceptions": {
     "gateway_unavailable": {
       "message": "Easywave gateway not reachable (ESPHome action {service} is missing)."
+    },
+    "address_not_sendable": {
+      "message": "The gateway cannot send address {address} (checksum unknown for this address). For a receiver: delete the device and teach it again."
     }
   }
 }
