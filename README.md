@@ -78,6 +78,8 @@ Remove a device with its three-dot menu. The receiver keeps the address until yo
 
 - Transmitter pressed: trigger on the transmitter's **event entity** (event type `press_a` … `press_d`).
 - Raw events from the ESP are still available as `esphome.easywave` (address, button).
+- For safety the integration only reacts to events that really come from its own ESP. Events fired by hand
+  (Developer tools → Events), by automations or by other ESPHome devices are ignored.
 
 ### 7. Back to plain ESPHome
 
@@ -179,6 +181,8 @@ Ein Gerät entfernst du über sein Drei-Punkte-Menü. Der Empfänger behält die
 
 - Sender gedrückt: Auslöser auf die **Ereignis-Entität** des Senders (Ereignistyp `press_a` … `press_d`).
 - Die Roh-Ereignisse vom ESP gibt es weiterhin als `esphome.easywave` (address, button).
+- Zur Sicherheit reagiert die Integration nur auf Ereignisse, die wirklich von ihrem eigenen ESP kommen. Von Hand
+  (Entwicklerwerkzeuge → Ereignisse), von Automationen oder von anderen ESPHome-Geräten ausgelöste Ereignisse werden ignoriert.
 
 ### 7. Zurück zu reinem ESPHome
 

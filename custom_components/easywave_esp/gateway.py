@@ -6,11 +6,16 @@ Copyright (C) 2026 BaronT808 - GPL-3.0
 from __future__ import annotations
 
 import logging
+import re
 import secrets
+from collections.abc import Mapping
+from typing import Any
 
 from homeassistant.config_entries import ConfigSubentry
+from homeassistant.const import ATTR_DEVICE_ID
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from .const import BUTTONS, CONF_BUTTONS, DOMAIN, ESPHOME_EVENT, SIGNAL_RECEIVED
@@ -24,6 +29,19 @@ def normalize_button(button: str) -> str | None:
         if button.lower() == b.lower():
             return b
     return None
+
+
+# The ESP always writes the 22-bit address as exactly 6 lowercase hex digits, e.g. "3e2e50"
+ADDRESS_RE = re.compile(r"[0-9a-f]{6}")
+
+
+def parse_press(data: Mapping[str, Any]) -> tuple[str, str] | None:
+    """Address and button of a received telegram, or None if the event data is not valid."""
+    address = str(data.get("address", "")).lower()
+    button = normalize_button(str(data.get("button", "")))
+    if button is None or not ADDRESS_RE.fullmatch(address) or int(address, 16) > 0x3FFFFF:
+        return None
+    return address, button
 
 
 def with_pair(buttons: list[str], button: str) -> list[str]:
@@ -54,11 +72,32 @@ def new_address(used: set[int]) -> int:
 class EasywaveGateway:
     """One ESP running the easywave ESPHome component."""
 
-    def __init__(self, hass: HomeAssistant, send_service: str) -> None:
+    def __init__(self, hass: HomeAssistant, node: str, send_service: str) -> None:
         """Initialize."""
         self.hass = hass
+        self.node = node  # ESPHome device name, e.g. "easywave-gateway"
         self.send_service = send_service
         self._unsub = None
+
+    def _device_ids(self) -> set[str]:
+        """Home Assistant device ids of our ESP (from the ESPHome integration)."""
+        devices = dr.async_get(self.hass)
+        ids: set[str] = set()
+        for entry in self.hass.config_entries.async_entries("esphome"):
+            if entry.data.get("device_name") == self.node:
+                ids.update(d.id for d in dr.async_entries_for_config_entry(devices, entry.entry_id))
+        return ids
+
+    @callback
+    def parse_event(self, event: Event) -> tuple[str, str] | None:
+        """Address and button of a press reported by OUR gateway, else None.
+
+        Home Assistant adds the id of the ESP that sent it to every esphome.* event, so
+        events fired by hand, by an automation or by another ESPHome device are ignored.
+        """
+        if event.data.get(ATTR_DEVICE_ID) not in self._device_ids():
+            return None
+        return parse_press(event.data)
 
     @callback
     def async_start(self) -> None:
@@ -74,10 +113,9 @@ class EasywaveGateway:
 
     @callback
     def _handle_event(self, event: Event) -> None:
-        address = str(event.data.get("address", "")).lower()
-        button = normalize_button(str(event.data.get("button", "")))
-        if len(address) != 6 or button is None:
+        if (press := self.parse_event(event)) is None:
             return
+        address, button = press
         _LOGGER.debug("Received %s %s", address, button)
         async_dispatcher_send(self.hass, SIGNAL_RECEIVED.format(address), button)
 
