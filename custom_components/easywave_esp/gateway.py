@@ -60,10 +60,23 @@ def transmitter_buttons(subentry: ConfigSubentry) -> list[str]:
     return list(subentry.data.get(CONF_BUTTONS) or ["A", "b"])
 
 
+# The telegram checksum is not known for 3 of the 22 address bits (in the ESP component's
+# protocol.h: positions 6, 7 and 10 counted from the left). The ESP can only send addresses
+# where these bits have the value of its reference frame: bit 15 = 0, bit 14 = 0, bit 11 = 1.
+# Its own 16 channel addresses follow the same rule.
+FIXED_BITS_MASK = (1 << 15) | (1 << 14) | (1 << 11)
+FIXED_BITS_VALUE = 1 << 11
+
+
+def sendable(address: int) -> bool:
+    """True if the ESP can build a telegram (with checksum) for this address."""
+    return 0 <= address <= 0x3FFFFF and address & FIXED_BITS_MASK == FIXED_BITS_VALUE
+
+
 def new_address(used: set[int]) -> int:
-    """Pick a random 22-bit transmitter address that is not in use yet."""
+    """Pick a random 22-bit transmitter address that the ESP can send and that is not in use yet."""
     while True:
-        address = secrets.randbits(22)
+        address = (secrets.randbits(22) & ~FIXED_BITS_MASK) | FIXED_BITS_VALUE
         # avoid all-zero / all-one patterns, they look like noise
         if address not in used and 0xFF < address < 0x3FFF00:
             return address
@@ -131,6 +144,12 @@ class EasywaveGateway:
                 translation_domain=DOMAIN,
                 translation_key="gateway_unavailable",
                 translation_placeholders={"service": f"esphome.{self.send_service}"},
+            )
+        if not sendable(address):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="address_not_sendable",
+                translation_placeholders={"address": f"{address:06x}"},
             )
         _LOGGER.debug("Send %06x %s (repeats %s)", address, button, repeats)
         await self.hass.services.async_call(

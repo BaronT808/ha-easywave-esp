@@ -78,8 +78,9 @@ Remove a device with its three-dot menu. The receiver keeps the address until yo
 
 - Transmitter pressed: trigger on the transmitter's **event entity** (event type `press_a` … `press_d`).
 - Raw events from the ESP are still available as `esphome.easywave` (address, button).
-- For safety the integration only reacts to events that really come from its own ESP. Events fired by hand
-  (Developer tools → Events), by automations or by other ESPHome devices are ignored.
+- The integration only accepts button presses that its own gateway reports (Home Assistant adds the ESP's
+  device id to each event). Events from other ESPHome devices or without this id are ignored. This is a
+  plausibility check, not a proof: a Home Assistant administrator could still fire such an event by hand.
 
 ### 7. Back to plain ESPHome
 
@@ -93,6 +94,7 @@ taught with this integration keep its addresses; you can use them in ESPHome YAM
 |---|---|
 | "No Easywave gateway / action missing" | Update the ESPHome component to 0.2.0 or newer and install it on the ESP again (or add the actions block for 0.1.0). |
 | Entities unavailable | The ESP is offline or not connected to Home Assistant. |
+| "The gateway cannot send address …" | The receiver was taught with version 0.1.2 or older, whose random address the ESP cannot send. Delete the device and teach it again. |
 | Receiver does not react | Teach again; check the receiver's operating mode; calibrate the frequency in ESPHome. |
 | Transmitter not found | Known transmitters are skipped. Check "Easywave last received" on the ESP. |
 
@@ -181,8 +183,9 @@ Ein Gerät entfernst du über sein Drei-Punkte-Menü. Der Empfänger behält die
 
 - Sender gedrückt: Auslöser auf die **Ereignis-Entität** des Senders (Ereignistyp `press_a` … `press_d`).
 - Die Roh-Ereignisse vom ESP gibt es weiterhin als `esphome.easywave` (address, button).
-- Zur Sicherheit reagiert die Integration nur auf Ereignisse, die wirklich von ihrem eigenen ESP kommen. Von Hand
-  (Entwicklerwerkzeuge → Ereignisse), von Automationen oder von anderen ESPHome-Geräten ausgelöste Ereignisse werden ignoriert.
+- Die Integration nimmt nur Tastendrücke an, die ihr eigenes Gateway meldet (Home Assistant hängt an jedes
+  Ereignis die Geräte-ID des ESP an). Ereignisse anderer ESPHome-Geräte oder ohne diese ID werden ignoriert. Das ist
+  eine Plausibilitätsprüfung, kein Beweis: Ein Home-Assistant-Administrator könnte so ein Ereignis trotzdem von Hand auslösen.
 
 ### 7. Zurück zu reinem ESPHome
 
@@ -196,6 +199,7 @@ weiter benutzen (die Adresse steht bei jeder Entität im Attribut `easywave_addr
 |---|---|
 | „Kein Gateway / Aktion fehlt“ | ESPHome-Komponente auf 0.2.0 oder neuer bringen und neu auf den ESP installieren (oder bei 0.1.0 den actions-Block einfügen). |
 | Entitäten nicht verfügbar | Der ESP ist offline oder nicht mit Home Assistant verbunden. |
+| „Das Gateway kann die Adresse … nicht senden“ | Der Empfänger wurde mit Version 0.1.2 oder älter angelernt; dessen Zufallsadresse kann der ESP nicht senden. Gerät löschen und neu anlernen. |
 | Empfänger reagiert nicht | Neu anlernen; Betriebsart am Empfänger prüfen; Frequenz in ESPHome kalibrieren. |
 | Sender wird nicht gefunden | Bekannte Sender werden übersprungen. Am ESP „Easywave letzter Empfang“ prüfen. |
 
